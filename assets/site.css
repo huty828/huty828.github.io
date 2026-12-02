@@ -132,9 +132,7 @@ a {
 /* ---------- 标题 ---------- */
 
 .back {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
+  display: inline-block;
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 13px;
@@ -143,14 +141,6 @@ a {
 
 .back:hover {
   color: var(--accent);
-}
-
-.back-up {
-  max-width: 40ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.85;
 }
 
 .page-head {

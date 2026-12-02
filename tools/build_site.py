@@ -270,10 +270,11 @@ def render_dir(node: dict, segs: list[str]) -> str:
 
     meta_bits = [f"{n_files} 个文件", f"{n_dirs} 个子文件夹", f"共 {human_size(node['bytes'])}"]
 
+    back_text = "← 返回根目录" if depth == 1 else f"← 返回上一级：{segs[-2]}"
     body = f"""{topbar(rel_root, crumbs(segs, rel_root))}
 
   <main>
-    <a class="back" href="../">← 返回上一级<span class="back-up">{esc(segs[-2] if depth > 1 else '根目录')}</span></a>
+    <a class="back" href="../">{esc(back_text)}</a>
     <div class="page-head">
       <h1>{esc(name)}</h1>
       <p class="meta">{' · '.join(meta_bits)}</p>
