@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>查看文件 · 胡天阳</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./"><span class="dot"></span>胡天阳</a>
+    <nav class="crumbs" id="crumbs" aria-label="面包屑"></nav>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <h1 id="file-name">加载中…</h1>
+      <p class="meta" id="file-meta"></p>
+    </div>
+
+    <div class="toolbar">
+      <a class="chip" id="raw" href="#" target="_blank" rel="noopener">原文件</a>
+      <a class="chip" id="dl" href="#" download>下载</a>
+      <button class="chip" id="copy" type="button">复制全部</button>
+      <span class="count" id="status"></span>
+    </div>
+
+    <p class="notice" id="notice" hidden></p>
+
+    <div class="codebox" id="box" hidden>
+      <pre class="code" id="code"></pre>
+    </div>
+
+    <p class="empty" id="err" hidden></p>
+  </main>
+
+  <footer class="foot">
+    <a href="./">← 返回根目录</a>
+    <a id="repo" href="https://github.com/huty828/huty828.github.io" target="_blank" rel="noopener">GitHub 仓库</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const TEXT_EXT = new Set([
+    'py', 'pyw', 'txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'xml', 'yaml', 'yml',
+    'html', 'htm', 'css', 'js', 'mjs', 'ts', 'c', 'h', 'cpp', 'hpp', 'java', 'sql',
+    'sh', 'bat', 'ps1', 'ini', 'cfg', 'toml', 'log', 'tex', 'r', 'go', 'rs', 'gitignore'
+  ]);
+
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const file = (params.get('file') || '').replace(/^\/+/, '');
+  const segs = file.split('/').filter(Boolean);
+
+  const enc = (p) => p.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  const name = segs[segs.length - 1] || '';
+  const ext = (name.includes('.') ? name.split('.').pop() : '').toLowerCase();
+  const isText = TEXT_EXT.has(ext);
+
+  $('file-name').textContent = name || '未指定文件';
+  document.title = (name || '文件') + ' · 胡天阳';
+
+  const rawUrl = './' + enc(file);
+  $('raw').href = rawUrl;
+  $('dl').href = rawUrl;
+
+  // 面包屑：根目录 › 一级目录 › … › 文件
+  const crumbs = $('crumbs');
+  const rootLink = document.createElement('a');
+  rootLink.href = './';
+  rootLink.textContent = '根目录';
+  crumbs.append(rootLink);
+  segs.forEach((seg, i) => {
+    const sep = document.createElement('span');
+    sep.className = 'sep';
+    sep.textContent = '›';
+    crumbs.append(sep);
+
+    if (i === segs.length - 1) {
+      const cur = document.createElement('span');
+      cur.className = 'current';
+      cur.textContent = seg;
+      crumbs.append(cur);
+    } else {
+      const a = document.createElement('a');
+      a.href = enc(segs.slice(0, i + 1).join('/')) + '/';
+      a.textContent = seg;
+      crumbs.append(a);
+    }
+  });
+
+  const err = $('err');
+
+  const fail = (msg) => {
+    err.hidden = false;
+    err.textContent = msg;
+    $('box').hidden = true;
+    $('status').textContent = '';
+  };
+
+  if (!file) {
+    fail('没有指定文件。请从目录页点击文件名进入。');
+    $('file-meta').textContent = '';
+    return;
+  }
+
+  if (!isText) {
+    fail('该文件不是文本文件，无法在线预览，请使用“原文件”或“下载”按钮获取。');
+    return;
+  }
+
+  fetch(rawUrl, { cache: 'no-cache' })
+    .then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    })
+    .then((text) => {
+      const lines = text.split(/\r\n|\r|\n/);
+      if (text.endsWith('\n')) lines.pop();
+
+      const frag = document.createDocumentFragment();
+      lines.forEach((line, i) => {
+        const row = document.createElement('span');
+        row.className = 'line';
+        const num = document.createElement('span');
+        num.className = 'num';
+        num.textContent = String(i + 1);
+        row.append(num, document.createTextNode(line || ' '));
+        frag.append(row);
+      });
+      $('code').append(frag);
+      $('box').hidden = false;
+
+      const bytes = new Blob([text]).size;
+      const sizeText = bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KB';
+      $('file-meta').textContent = `${lines.length} 行 · ${sizeText} · ${ext ? ext.toUpperCase() : '文本'}`;
+      $('status').textContent = '只读预览';
+
+      $('copy').addEventListener('click', () => {
+        navigator.clipboard.writeText(text).then(
+          () => { $('copy').textContent = '已复制'; setTimeout(() => { $('copy').textContent = '复制全部'; }, 1600); },
+          () => { $('copy').textContent = '复制失败'; }
+        );
+      });
+    })
+    .catch((e) => {
+      fail('无法读取该文件：' + e.message);
+    });
+})();
+</script>
+</body>
+</html>
